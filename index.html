@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>កម្មវិធីស្វែងរកប្រវត្តិទិន្នន័យ ID</title>
+  <link rel="icon" type="image/jpeg" href="./logo.jpg" />
+  <link rel="shortcut icon" type="image/jpeg" href="./logo.jpg" />
+  <link rel="apple-touch-icon" href="./logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-inner: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent: #8b5cf6;
+      --accent-hover: #7c3aed;
+      --success: #10b981;
+      --danger: #ef4444;
+      --border: #334155;
+      --link-color: #38bdf8;
+      --link-bg: rgba(56, 189, 248, 0.12);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Noto Sans Khmer", "Kantumruy Pro", system-ui, sans-serif;
+      line-height: 1.65;
+    }
+    .phone-shell {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.3rem;
+      font-weight: 700;
+      text-align: center;
+      color: #ffffff;
+    }
+    .subtitle {
+      margin: 0 0 16px;
+      font-size: 1rem;
+      font-weight: 500;
+      text-align: center;
+      color: #cbd5e1;
+    }
+
+    .qr-box {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .qr-box img {
+      max-width: 200px;
+      width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto 8px;
+      border-radius: 6px;
+    }
+    .qr-caption {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn.btn-accent { background: var(--accent); }
+    .btn.btn-accent:hover { background: var(--accent-hover); }
+    .btn.btn-success { background: var(--success); color: #ffffff; }
+    .btn.btn-danger { background: var(--danger); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .status-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      text-align: center;
+    }
+    .status-box.rejected-alert {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.16);
+      color: #fecaca;
+      font-weight: 600;
+    }
+    .hidden { display: none !important; }
+
+    .ui-locked-section,
+    .ui-locked-section * {
+      pointer-events: none !important;
+      user-select: none !important;
+    }
+    .ui-locked-section input,
+    .ui-locked-section button,
+    .ui-locked-section a {
+      opacity: 0.45 !important;
+      cursor: not-allowed !important;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--link-color); }
+
+    .result-card {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 14px;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+      line-height: 1.8;
+    }
+    .info-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .info-line:last-of-type { border-bottom: none; }
+    .copy-mini-btn {
+      padding: 4px 10px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--link-color);
+      border: 1px solid var(--link-color);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-mini-btn:hover {
+      background: var(--link-color);
+      color: #0f172a;
+    }
+
+    .photo-link-wrapper { margin-top: 12px; }
+    .photo-link {
+      display: inline-block;
+      width: 100%;
+      text-align: center;
+      padding: 10px;
+      background: var(--link-bg);
+      color: var(--link-color);
+      border: 1px solid var(--link-color);
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .photo-link:hover {
+      background: var(--link-color);
+      color: #0f172a;
+    }
+    .photo-link.driver-photo {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border-color: #34d399;
+    }
+    .photo-link.driver-photo:hover {
+      background: #34d399;
+      color: #0f172a;
+    }
+
+    /* ផ្ទាំងបង្ហាញរូបភាព Modal ការទប់ស្កាត់ Save Image និង Watermark ព្រាលៗ */
+    .photo-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.88);
+      z-index: 10000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .photo-modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.65);
+    }
+    .photo-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .photo-modal-close {
+      border: none;
+      background: var(--danger);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .protected-photo-stage {
+      position: relative;
+      width: 100%;
+      min-height: 220px;
+      max-height: 68vh;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .protected-photo-stage img {
+      max-width: 100%;
+      max-height: 68vh;
+      width: auto;
+      height: auto;
+      display: block;
+      pointer-events: none;
+      -webkit-user-drag: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .photo-status-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      text-align: center;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      background: #0f172a;
+      pointer-events: none;
+    }
+    .photo-watermark-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+      align-items: center;
+      justify-items: center;
+      gap: 8px;
+      padding: 12px;
+    }
+    .photo-watermark-item {
+      color: #ffffff;
+      opacity: 0.16;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      transform: rotate(-24deg);
+      white-space: nowrap;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .protected-photo-shield {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      background: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .photo-modal-note {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .action-group {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .scanner-panel {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 12px;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+    }
+    .camera-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      max-height: 420px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #000000;
+      cursor: pointer;
+    }
+    #cameraVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transform: translateZ(0);
+    }
+    .qr-focus-corners {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 124px;
+      height: 124px;
+      transform: translate(-50%, -50%) translateZ(0);
+      pointer-events: none;
+      z-index: 20;
+    }
+    .qr-focus-corners.locked {
+      width: 142px;
+      height: 142px;
+    }
+    .qr-focus-corners::before,
+    .qr-focus-corners::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .qr-focus-corners::before {
+      border-top: 3px solid #facc15;
+      border-left: 3px solid #facc15;
+      border-top-left-radius: 8px;
+      width: 22px;
+      height: 22px;
+      right: auto;
+      bottom: auto;
+    }
+    .qr-focus-corners::after {
+      border-top: 3px solid #facc15;
+      border-right: 3px solid #facc15;
+      border-top-right-radius: 8px;
+      width: 22px;
+      height: 22px;
+      left: auto;
+      bottom: auto;
+    }
+    .qr-corner-bl,
+    .qr-corner-br {
+      position: absolute;
+      bottom: 0;
+      width: 22px;
+      height: 22px;
+      pointer-events: none;
+    }
+    .qr-corner-bl {
+      left: 0;
+      border-bottom: 3px solid #facc15;
+      border-left: 3px solid #facc15;
+      border-bottom-left-radius: 8px;
+    }
+    .qr-corner-br {
+      right: 0;
+      border-bottom: 3px solid #facc15;
+      border-right: 3px solid #facc15;
+      border-bottom-right-radius: 8px;
+    }
+    .qr-camera-yellow-badge {
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%) translateZ(0);
+      z-index: 30;
+      max-width: 92%;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #facc15;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.85rem;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    }
+    .qr-camera-yellow-badge a {
+      color: #0f172a;
+      text-decoration: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 220px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .qr-yellow-close {
+      border: none;
+      background: transparent;
+      color: #0f172a;
+      width: 18px;
+      height: 18px;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 0;
+    }
+    .qr-decoded-box {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid var(--success);
+      font-size: 0.9rem;
+      word-break: break-all;
+    }
+    .status-text {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #1e293b;
+      color: #ffffff;
+      padding: 12px 24px;
+      border-radius: 30px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.3s ease;
+      z-index: 9999;
+      pointer-events: none;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    footer {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 0.88rem;
+    }
+    .help-title {
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+    .contact-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .contact-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .contact-item.tg { color: #38bdf8; }
+    .contact-item.phone,
+    .contact-item.phone *,
+    .contact-item.phone a {
+      color: #38bdf8 !important;
+      -webkit-text-fill-color: #38bdf8;
+      text-decoration: none;
+    }
+    .icon-svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="toastBox" class="toast">
+    <span style="color:var(--success)">✓</span> <span id="toastMsg">បានចម្លងលេខ</span>
+  </div>
+
+  <!-- ផ្ទាំងរូបថត Modal (បិទការ Save Image / Download លើ iPhone និង Android + Watermark ព្រាលៗ IDCheck) -->
+  <div id="photoModal" class="photo-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="photoModalTitle">
+    <div class="photo-modal-card">
+      <div class="photo-modal-header">
+        <span id="photoModalTitle">មើលរូបភាព</span>
+        <button type="button" id="closePhotoModalBtn" class="photo-modal-close">បិទ</button>
+      </div>
+      <div id="protectedPhotoStage" class="protected-photo-stage">
+        <div id="photoStatusOverlay" class="photo-status-overlay">កំពុងទាញរូបភាព...</div>
+        <img id="protectedPhotoImg" alt="រូបភាពឯកសារ" draggable="false" />
+        <div id="photoWatermarkLayer" class="photo-watermark-layer" aria-hidden="true"></div>
+        <div id="protectedPhotoShield" class="protected-photo-shield" aria-hidden="true"></div>
+      </div>
+      <div class="photo-modal-note">មុខងាររក្សាទុក/ទាញយករូបភាពត្រូវបានបិទនៅលើផ្ទាំងនេះ</div>
+    </div>
+  </div>
+
+  <div class="phone-shell">
+    <h1>កម្មវិធីស្វែងរកប្រវត្តិទិន្នន័យ IDCheck</h1>
+    <div class="subtitle">សាកសមសម្រាប់ម្ចាស់អាជីវកម្មគ្រប់ប្រភេទ</div>
+
+    <div id="paymentSection">
+      <div class="qr-box">
+        <img id="qrImage" src="./khqr.jpg" alt="KHQR Payment" />
+        <div class="qr-caption">ស្កេន QR ដើម្បីបង់ប្រាក់</div>
+      </div>
+      <input type="file" id="receiptInput" accept="image/*" style="display:none;" />
+      <button type="button" class="btn" id="chooseFileBtn">ជ្រើសរើសរូបភាពវិក្កយបត្រ</button>
+      <div style="margin-top:10px;">
+        <button type="button" class="btn" id="submitReceiptBtn" disabled>ផ្ញើវិក្កយបត្រទៅ Admin អនុម័ត</button>
+      </div>
+      <div id="statusBox" class="status-box hidden"></div>
+    </div>
+
+    <div id="searchSection" class="hidden">
+      <div id="timerBox" class="status-box"></div>
+
+      <div class="search-row">
+        <input type="text" id="searchInput" placeholder="បញ្ចូលលេខអត្តសញ្ញាណប័ណ្ណ..." />
+        <button type="button" class="btn" id="searchBtn" style="width:auto;">ស្វែងរក</button>
+      </div>
+
+      <div id="searchResults"></div>
+
+      <div class="action-group">
+        <a id="voterListLink" href="https://voterlist.nec.gov.kh" target="_blank" rel="noopener noreferrer" class="btn btn-accent">
+          📋 ចូលពិនិត្យគល់បញ្ជីឈ្មោះបោះឆ្នោត
+        </a>
+        <button type="button" class="btn" id="openDriverQrBtn">
+          📸 ស្កេន QRឯកសារ​ (បើកកាមេរ៉ា)
+        </button>
+      </div>
+
+      <div id="scannerPanel" class="scanner-panel hidden">
+        <div id="cameraStage" class="camera-stage">
+          <video id="cameraVideo" playsinline autoplay muted></video>
+          <div class="qr-focus-corners" aria-hidden="true">
+            <span class="qr-corner-bl"></span>
+            <span class="qr-corner-br"></span>
+          </div>
+          <div id="qrYellowBadge" class="qr-camera-yellow-badge hidden"></div>
+        </div>
+        <div id="qrDecodedResult" class="qr-decoded-box hidden"></div>
+        <div style="margin-top:10px;">
+          <button type="button" class="btn btn-danger" id="stopDriverQrBtn">បិទកាមេរ៉ា</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <div class="help-title">ជំនួយ</div>
+      <div class="contact-row">
+        <a id="supportTelegramLink" href="https://t.me/idcheck9" target="_blank" rel="noopener noreferrer" class="contact-item tg">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 0 0-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
+          </svg>
+          Telegram
+        </a>
+        <span class="contact-item phone">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+          </svg>
+          066 222 116
+        </span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzcBydM-1-8LUVhZ_va7ZfV2D8VyBuuXsDyXA1GEtyXkUZ1Gs-NVEvrKi_sVeCs_S95/exec';
+    const REJECT_RETURN_SECONDS = 3;
+    const TELEGRAM_TO_AUTO_DELAY_MS = 5000;
+    const QR_MISS_HIDE_MS = 2200;
+    const QR_SCAN_INTERVAL_MS = 180;
+    const SESSION_STORAGE_KEY = 'idcheck_tab_session_v1';
+
+    let selectedFile = null;
+    let currentSessionId = '';
+    let sessionExpiresAtMs = 0;
+    let pollTimer = null;
+    let countdownTimer = null;
+    let rejectRedirectTimer = null;
+    let autoSequenceTimer = null;
+    let isSessionRejected = false;
+    let cameraStream = null;
+    let scanFrameTimer = null;
+    let qrMissTimer = null;
+    let decodeWatchdogTimer = null;
+    let focusRetryTimer = null;
+    let zxingReader = null;
+    let barcodeDetector = null;
+    let scanCanvas = null;
+    let scanCtx = null;
+    let isScanningQr = false;
+    let isDecodingFrame = false;
+    let lastScannedRaw = '';
+    let lastFocusApplyTime = 0;
+    let toastTimeout = null;
+    let modalFallbackTried = false;
+
+    const receiptInput = document.getElementById('receiptInput');
+    const chooseFileBtn = document.getElementById('chooseFileBtn');
+    const submitReceiptBtn = document.getElementById('submitReceiptBtn');
+    const statusBox = document.getElementById('statusBox');
+    const paymentSection = document.getElementById('paymentSection');
+    const searchSection = document.getElementById('searchSection');
+    const timerBox = document.getElementById('timerBox');
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const searchResults = document.getElementById('searchResults');
+    const voterListLink = document.getElementById('voterListLink');
+    const openDriverQrBtn = document.getElementById('openDriverQrBtn');
+    const stopDriverQrBtn = document.getElementById('stopDriverQrBtn');
+    const scannerPanel = document.getElementById('scannerPanel');
+    const cameraStage = document.getElementById('cameraStage');
+    const cameraVideo = document.getElementById('cameraVideo');
+    const qrYellowBadge = document.getElementById('qrYellowBadge');
+    const qrDecodedResult = document.getElementById('qrDecodedResult');
+    const toastBox = document.getElementById('toastBox');
+    const toastMsg = document.getElementById('toastMsg');
+
+    const photoModal = document.getElementById('photoModal');
+    const photoModalTitle = document.getElementById('photoModalTitle');
+    const closePhotoModalBtn = document.getElementById('closePhotoModalBtn');
+    const protectedPhotoStage = document.getElementById('protectedPhotoStage');
+    const photoStatusOverlay = document.getElementById('photoStatusOverlay');
+    const protectedPhotoImg = document.getElementById('protectedPhotoImg');
+    const photoWatermarkLayer = document.getElementById('photoWatermarkLayer');
+    const protectedPhotoShield = document.getElementById('protectedPhotoShield');
+
+    function persistTabSession(sessionId, expiresAtMs) {
+      const sid = String(sessionId || '');
+      const exp = Number(expiresAtMs || 0);
+      if (!sid || !exp) return;
+      try {
+        sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+          sessionId: sid,
+          expiresAtMs: exp
+        }));
+      } catch (_) {}
+    }
+
+    function readTabSession() {
+      try {
+        const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.sessionId && parsed.expiresAtMs) {
+          return {
+            sessionId: String(parsed.sessionId),
+            expiresAtMs: Number(parsed.expiresAtMs)
+          };
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function clearTabSession() {
+      try {
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      } catch (_) {}
+    }
+
+    function extractGoogleDriveFileId(rawUrl) {
+      const s = String(rawUrl || '').trim();
+      if (!s) return '';
+      const fileMatch = s.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (fileMatch && fileMatch[1]) return fileMatch[1];
+      const idMatch = s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (idMatch && idMatch[1]) return idMatch[1];
+      const ucMatch = s.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (ucMatch && ucMatch[1]) return ucMatch[1];
+      return '';
+    }
+
+    function buildDirectImageUrls(rawUrl) {
+      const s = String(rawUrl || '').trim();
+      const fileId = extractGoogleDriveFileId(s);
+      if (fileId) {
+        return {
+          primary: 'https://lh3.googleusercontent.com/d/' + fileId,
+          fallback: 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w1600'
+        };
+      }
+      return {
+        primary: s,
+        fallback: ''
+      };
+    }
+
+    function renderPhotoWatermarkText() {
+      const itemsHtml = Array.from({ length: 8 }, () =>
+        '<span class="photo-watermark-item">IDCheck</span>'
+      ).join('');
+      photoWatermarkLayer.innerHTML = itemsHtml;
+    }
+
+    function openProtectedPhotoModal(url, title) {
+      if (isSessionRejected || !url) return;
+      const urls = buildDirectImageUrls(url);
+      if (!urls.primary) return;
+
+      modalFallbackTried = false;
+      protectedPhotoImg.dataset.fallbackUrl = urls.fallback || '';
+      photoModalTitle.textContent = title || 'មើលរូបភាព';
+      renderPhotoWatermarkText();
+
+      photoStatusOverlay.textContent = 'កំពុងទាញរូបភាព...';
+      photoStatusOverlay.classList.remove('hidden');
+      protectedPhotoImg.classList.add('hidden');
+      protectedPhotoImg.src = urls.primary;
+      photoModal.classList.remove('hidden');
+    }
+
+    function closeProtectedPhotoModal() {
+      photoModal.classList.add('hidden');
+      modalFallbackTried = false;
+      protectedPhotoImg.dataset.fallbackUrl = '';
+      protectedPhotoImg.removeAttribute('src');
+      protectedPhotoImg.classList.add('hidden');
+      photoStatusOverlay.classList.remove('hidden');
+      photoWatermarkLayer.innerHTML = '';
+    }
+
+    protectedPhotoImg.addEventListener('load', () => {
+      photoStatusOverlay.classList.add('hidden');
+      protectedPhotoImg.classList.remove('hidden');
+    });
+
+    protectedPhotoImg.addEventListener('error', () => {
+      const fallbackUrl = protectedPhotoImg.dataset.fallbackUrl || '';
+      if (!modalFallbackTried && fallbackUrl && protectedPhotoImg.src !== fallbackUrl) {
+        modalFallbackTried = true;
+        protectedPhotoImg.src = fallbackUrl;
+        return;
+      }
+      protectedPhotoImg.classList.add('hidden');
+      photoStatusOverlay.textContent = 'មិនអាចបង្ហាញរូបភាពបានទេ។ សូមពិនិត្យសិទ្ធិ Viewer លើ Google Drive';
+      photoStatusOverlay.classList.remove('hidden');
+    });
+
+    closePhotoModalBtn.addEventListener('click', closeProtectedPhotoModal);
+    photoModal.addEventListener('click', (e) => {
+      if (e.target === photoModal) {
+        closeProtectedPhotoModal();
+      }
+    });
+
+    [protectedPhotoStage, protectedPhotoImg, photoWatermarkLayer, protectedPhotoShield].forEach((el) => {
+      if (!el) return;
+      el.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+      el.addEventListener('dragstart', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+      el.addEventListener('selectstart', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+    });
+
+    function sleepMs(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    chooseFileBtn.addEventListener('click', () => {
+      if (isSessionRejected) return;
+      receiptInput.click();
+    });
+
+    receiptInput.addEventListener('change', (e) => {
+      if (isSessionRejected) return;
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      selectedFile = file;
+      submitReceiptBtn.disabled = false;
+      showStatus('បានជ្រើសរើស៖ ' + file.name + ' (ត្រៀមផ្ញើ)', false);
+    });
+
+    function showToast(msg) {
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastMsg.textContent = msg || 'បានចម្លងលេខ';
+      toastBox.classList.add('show');
+      toastTimeout = setTimeout(() => {
+        toastBox.classList.remove('show');
+      }, 2000);
+    }
+
+    function showStatus(msg, isRejected) {
+      statusBox.classList.remove('hidden');
+      if (isRejected) {
+        statusBox.classList.add('rejected-alert');
+      } else {
+        statusBox.classList.remove('rejected-alert');
+      }
+      statusBox.textContent = msg;
+    }
+
+    function clearTimers() {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+      if (rejectRedirectTimer) {
+        clearInterval(rejectRedirectTimer);
+        rejectRedirectTimer = null;
+      }
+      if (autoSequenceTimer) {
+        clearTimeout(autoSequenceTimer);
+        autoSequenceTimer = null;
+      }
+    }
+
+    function setSearchSectionLocked(locked) {
+      if (!searchSection) return;
+      if (locked) {
+        searchSection.classList.add('ui-locked-section');
+      } else {
+        searchSection.classList.remove('ui-locked-section');
+      }
+      [searchInput, searchBtn, openDriverQrBtn, stopDriverQrBtn].forEach((el) => {
+        if (el) el.disabled = Boolean(locked);
+      });
+      if (searchInput) searchInput.readOnly = Boolean(locked);
+      if (voterListLink) {
+        if (locked) {
+          voterListLink.setAttribute('aria-disabled', 'true');
+          voterListLink.setAttribute('tabindex', '-1');
+        } else {
+          voterListLink.removeAttribute('aria-disabled');
+          voterListLink.removeAttribute('tabindex');
+        }
+      }
+    }
+
+    function resetToLockedPaymentScreen(msg, isRejected) {
+      clearTimers();
+      stopDriverQrScanner();
+      closeProtectedPhotoModal();
+      clearTabSession();
+      isSessionRejected = false;
+      sessionExpiresAtMs = 0;
+      setSearchSectionLocked(false);
+      currentSessionId = '';
+      selectedFile = null;
+      if (receiptInput) receiptInput.value = '';
+      if (searchInput) searchInput.value = '';
+      if (searchResults) searchResults.innerHTML = '';
+      if (timerBox) timerBox.textContent = '';
+      if (submitReceiptBtn) submitReceiptBtn.disabled = true;
+      searchSection.classList.add('hidden');
+      paymentSection.classList.remove('hidden');
+      if (msg) showStatus(msg, Boolean(isRejected));
+    }
+
+    function lockAndReturnHomeAfterReject() {
+      if (isSessionRejected) return;
+      isSessionRejected = true;
+      sessionExpiresAtMs = 0;
+      clearTabSession();
+
+      clearTimers();
+      stopDriverQrScanner();
+      closeProtectedPhotoModal();
+      setSearchSectionLocked(true);
+
+      if (searchResults) searchResults.innerHTML = '';
+
+      let secLeft = REJECT_RETURN_SECONDS;
+      const renderLockText = () => {
+        if (timerBox) {
+          timerBox.classList.add('rejected-alert');
+          timerBox.textContent =
+            '❌ វិក្កយបត្រត្រូវបានបដិសេធ និងបិទសិទ្ធិ! កំពុងត្រឡប់ទៅផ្ទាំងដើមក្នុង ' +
+            secLeft +
+            ' វិនាទី...';
+        }
+      };
+
+      renderLockText();
+      rejectRedirectTimer = setInterval(() => {
+        secLeft -= 1;
+        if (secLeft <= 0) {
+          resetToLockedPaymentScreen(
+            '❌ វិក្កយបត្រត្រូវបានបដិសេធ។ សូមជ្រើសរើស និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។',
+            true
+          );
+          return;
+        }
+        renderLockText();
+      }, 1000);
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = String(reader.result || '');
+          const commaIdx = res.indexOf(',');
+          resolve(commaIdx >= 0 ? res.slice(commaIdx + 1) : res);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    submitReceiptBtn.addEventListener('click', async () => {
+      if (!selectedFile || isSessionRejected) {
+        submitReceiptBtn.disabled = true;
+        return;
+      }
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes('ដាក់_WEB_APP_URL')) {
+        showStatus('សូមដាក់ APPS_SCRIPT_URL ក្នុង index.html ជាមុនសិន', false);
+        return;
+      }
+      clearTimers();
+      clearTabSession();
+      isSessionRejected = false;
+      sessionExpiresAtMs = 0;
+      setSearchSectionLocked(false);
+      currentSessionId = '';
+      submitReceiptBtn.disabled = true;
+
+      showStatus('កំពុងផ្ញើរបាយការណ៍វិក្កយបត្រទៅ Telegram ដើម្បីអនុម័ត', false);
+
+      try {
+        const base64Data = await fileToBase64(selectedFile);
+        const resp = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'upload_receipt',
+            fileName: selectedFile.name,
+            mimeType: selectedFile.type || 'image/jpeg',
+            imageBase64: base64Data
+          })
+        });
+        const data = await resp.json();
+        if (!data.ok || !data.sessionId) {
+          showStatus('បរាជ័យ៖ ' + (data.error || 'មិនអាចផ្ញើបាន'), false);
+          submitReceiptBtn.disabled = false;
+          return;
+        }
+
+        const sentSessionId = data.sessionId;
+        showStatus('✅ របាយការណ៍បានចូល Telegram រួចហើយ! កំពុងរងចាំដំណើរការផ្ទៀងផ្ទាត់', false);
+
+        await sleepMs(TELEGRAM_TO_AUTO_DELAY_MS);
+        if (isSessionRejected) return;
+
+        currentSessionId = sentSessionId;
+        showStatus('✅ការផ្ទៀងផ្ទាត់បានជោគជ័យ', false);
+        startStatusPolling(currentSessionId);
+      } catch (err) {
+        showStatus('មានបញ្ហាតភ្ជាប់៖ ' + (err && err.message ? err.message : err), false);
+        submitReceiptBtn.disabled = false;
+      }
+    });
+
+    function renderClockFromExpiry() {
+      if (isSessionRejected) return;
+      if (!currentSessionId || !sessionExpiresAtMs) {
+        const saved = readTabSession();
+        if (saved && saved.sessionId && saved.expiresAtMs > Date.now()) {
+          currentSessionId = saved.sessionId;
+          sessionExpiresAtMs = saved.expiresAtMs;
+        } else {
+          return;
+        }
+      }
+      const left = Math.max(0, Math.floor((sessionExpiresAtMs - Date.now()) / 1000));
+      if (left <= 0) {
+        resetToLockedPaymentScreen('⏰ ផុតកំណត់ ១០ នាទីហើយ។ សូមជ្រើសរើស និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។', false);
+        return;
+      }
+      const m = Math.floor(left / 60);
+      const s = left % 60;
+      if (timerBox) {
+        timerBox.classList.remove('rejected-alert');
+        timerBox.textContent = '✅ បានអនុម័ត! សល់ពេលប្រើប្រាស់៖ ' + m + 'នាទី ' + (s < 10 ? '0' : '') + s + 'វិនាទី';
+      }
+    }
+
+    function openSearchUi(secondsLeft, explicitExpiresAtMs) {
+      if (!currentSessionId || isSessionRejected) return;
+      const rem = Number(secondsLeft || 600);
+      if (rem <= 0 && !explicitExpiresAtMs) {
+        resetToLockedPaymentScreen('⏰ ផុតកំណត់ម៉ោងហើយ។ សូមជ្រើសរើស និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។', false);
+        return;
+      }
+
+      const targetExpiry = explicitExpiresAtMs ? Number(explicitExpiresAtMs) : (Date.now() + rem * 1000);
+      if (!sessionExpiresAtMs || Math.abs(sessionExpiresAtMs - targetExpiry) > 3000) {
+        sessionExpiresAtMs = targetExpiry;
+      }
+      persistTabSession(currentSessionId, sessionExpiresAtMs);
+
+      setSearchSectionLocked(false);
+      if (timerBox) timerBox.classList.remove('rejected-alert');
+      paymentSection.classList.add('hidden');
+      searchSection.classList.remove('hidden');
+
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+
+      renderClockFromExpiry();
+      countdownTimer = setInterval(() => {
+        if (isSessionRejected) return;
+        renderClockFromExpiry();
+      }, 1000);
+    }
+
+    function startStatusPolling(sessionId) {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+      let isChecking = false;
+
+      const runCheck = async () => {
+        if (isChecking || isSessionRejected || !currentSessionId || currentSessionId !== sessionId) return;
+        isChecking = true;
+
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 3000) : null;
+
+        try {
+          const url = APPS_SCRIPT_URL +
+            '?action=check_status&sessionId=' + encodeURIComponent(sessionId) +
+            '&_=' + Date.now();
+          const resp = await fetch(url, {
+            cache: 'no-store',
+            signal: controller ? controller.signal : undefined
+          });
+          const data = await resp.json();
+          if (!data || !data.ok) return;
+
+          if (data.status === 'REJECTED') {
+            lockAndReturnHomeAfterReject();
+            return;
+          }
+
+          if (data.status === 'APPROVED') {
+            const rem = Number(data.remainingSeconds || 600);
+            if (rem > 0) {
+              const serverExpiry = data.expiresAtMs ? Number(data.expiresAtMs) : (Date.now() + rem * 1000);
+              if (searchSection.classList.contains('hidden')) {
+                openSearchUi(rem, serverExpiry);
+              } else {
+                if (!sessionExpiresAtMs || Math.abs(sessionExpiresAtMs - serverExpiry) > 3000) {
+                  sessionExpiresAtMs = serverExpiry;
+                  persistTabSession(currentSessionId, sessionExpiresAtMs);
+                }
+                renderClockFromExpiry();
+              }
+            } else {
+              resetToLockedPaymentScreen('⏰ ផុតកំណត់ម៉ោងហើយ។ សូមជ្រើសរើស និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។', false);
+            }
+          } else if (data.status === 'EXPIRED') {
+            resetToLockedPaymentScreen('⏰ ផុតកំណត់ម៉ោងហើយ។ សូមជ្រើសរើស និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។', false);
+          }
+        } catch (_) {}
+        finally {
+          if (timeoutId) clearTimeout(timeoutId);
+          isChecking = false;
+        }
+      };
+
+      runCheck();
+      pollTimer = setInterval(runCheck, 1200);
+    }
+
+    function escapeHtml(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function hasValue(val) {
+      return String(val ?? '').trim() !== '';
+    }
+
+    async function executeSearch(queryText) {
+      if (isSessionRejected) {
+        lockAndReturnHomeAfterReject();
+        return;
+      }
+      const q = String(queryText || '').trim();
+      if (!q || !currentSessionId) return;
+      searchResults.innerHTML = '<div class="result-card">កំពុងស្វែងរក...</div>';
+
+      try {
+        const url = APPS_SCRIPT_URL +
+          '?action=search&sessionId=' + encodeURIComponent(currentSessionId) +
+          '&q=' + encodeURIComponent(q) +
+          '&_=' + Date.now();
+        const resp = await fetch(url, { cache: 'no-store' });
+        const data = await resp.json();
+        if (!data.ok) {
+          if (data.rejected || data.status === 'REJECTED') {
+            lockAndReturnHomeAfterReject();
+            return;
+          }
+          if (data.expired || data.status === 'EXPIRED') {
+            resetToLockedPaymentScreen('⏰ ផុតកំណត់ម៉ោងហើយ។ សូមជ្រើសរើស និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។', false);
+            return;
+          }
+          searchResults.innerHTML = '<div class="result-card">' + escapeHtml(data.error || 'មិនអាចស្វែងរកបាន') + '</div>';
+          return;
+        }
+        if (!data.results || data.results.length === 0) {
+          searchResults.innerHTML = '<div class="result-card">រកមិនឃើញទិន្នន័យក្នុងកម្មវិធីទេ</div>';
+          return;
+        }
+
+        searchResults.innerHTML = data.results.map(item => {
+          let fieldsHtml = '';
+
+          if (hasValue(item.idNumber)) {
+            fieldsHtml += `
+              <div class="info-line">
+                <div><strong>លេខអត្តសញ្ញាណប័ណ្ណ៖</strong> ${escapeHtml(item.idNumber)}</div>
+                <button type="button" class="copy-mini-btn" onclick="copyText('${escapeHtml(item.idNumber)}')">Copy</button>
+              </div>`;
+          }
+          if (hasValue(item.khmerName)) {
+            fieldsHtml += `<div class="info-line"><div><strong>ឈ្មោះភាសាខ្មែរ៖</strong> ${escapeHtml(item.khmerName)}</div></div>`;
+          }
+          if (hasValue(item.englishName)) {
+            fieldsHtml += `<div class="info-line"><div><strong>ឈ្មោះភាសាអង់គ្លេស៖</strong> ${escapeHtml(item.englishName)}</div></div>`;
+          }
+          if (hasValue(item.drivingNumber)) {
+            fieldsHtml += `<div class="info-line"><div><strong>លេខបណ្ណបើកបរ៖</strong> ${escapeHtml(item.drivingNumber)}</div></div>`;
+          }
+          if (hasValue(item.issue)) {
+            fieldsHtml += `<div class="info-line"><div><strong>ស្ថានភាព៖</strong> <span class="status-text">${escapeHtml(item.issue)}</span></div></div>`;
+          }
+
+          let photosHtml = '';
+          if (hasValue(item.idCardPhoto)) {
+            photosHtml += `<div class="photo-link-wrapper"><button type="button" onclick="openProtectedPhotoModal('${escapeHtml(item.idCardPhoto)}', 'រូបអត្តសញ្ញាណប័ណ្ណ')" class="photo-link">🪪​ បើកមើលរូបអត្តសញ្ញាណប័ណ្ណ</button></div>`;
+          }
+          if (hasValue(item.drivingPhoto)) {
+            photosHtml += `<div class="photo-link-wrapper"><button type="button" onclick="openProtectedPhotoModal('${escapeHtml(item.drivingPhoto)}', 'រូបបណ្ណបើកបរ')" class="photo-link driver-photo">🚗​ បើកមើលរូបបណ្ណបើកបរ</button></div>`;
+          }
+          if (hasValue(item.ownerPhoto)) {
+            photosHtml += `<div class="photo-link-wrapper"><button type="button" onclick="openProtectedPhotoModal('${escapeHtml(item.ownerPhoto)}', 'រូបម្ចាស់អត្តសញ្ញាណ')" class="photo-link">👤 បើកមើលរូបម្ចាស់អត្តសញ្ញាណ</button></div>`;
+          }
+          if (hasValue(item.otherPhotos)) {
+            photosHtml += `<div class="photo-link-wrapper"><button type="button" onclick="openProtectedPhotoModal('${escapeHtml(item.otherPhotos)}', 'រូបថតផ្សេងៗ')" class="photo-link" style="background:rgba(139,92,246,0.15);color:#c084fc;border-color:#c084fc;">📷 បើកមើលរូបថតផ្សេងៗ</button></div>`;
+          }
+
+          return `<div class="result-card">${fieldsHtml}${photosHtml}</div>`;
+        }).join('');
+      } catch (err) {
+        searchResults.innerHTML = '<div class="result-card">មានបញ្ហា៖ ' + escapeHtml(err && err.message ? err.message : err) + '</div>';
+      }
+    }
+
+    searchBtn.addEventListener('click', () => executeSearch(searchInput.value));
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') executeSearch(searchInput.value);
+    });
+
+    function copyText(text) {
+      if (isSessionRejected) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('បានចម្លងលេខ៖ ' + text);
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('បានចម្លងលេខ៖ ' + text);
+    }
+
+    function setFocusBoxLocked(locked) {
+      const box = document.querySelector('.qr-focus-corners');
+      if (!box) return;
+      if (locked) {
+        box.classList.add('locked');
+      } else {
+        box.classList.remove('locked');
+      }
+    }
+
+    function hideYellowBadge(e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if (qrMissTimer) {
+        clearTimeout(qrMissTimer);
+        qrMissTimer = null;
+      }
+      lastScannedRaw = '';
+      setFocusBoxLocked(false);
+      qrYellowBadge.classList.add('hidden');
+      qrYellowBadge.innerHTML = '';
+      qrDecodedResult.classList.add('hidden');
+      qrDecodedResult.textContent = '';
+    }
+
+    function scheduleAutoHideYellowBadge() {
+      if (qrMissTimer) clearTimeout(qrMissTimer);
+      qrMissTimer = setTimeout(() => {
+        hideYellowBadge();
+      }, QR_MISS_HIDE_MS);
+    }
+
+    function extractHttpUrl(rawText) {
+      const trimmed = String(rawText || '').trim();
+      if (!trimmed) return '';
+      if (/^https?:\/\//i.test(trimmed)) {
+        return trimmed;
+      }
+      if (/^[\w.-]+\.gov\.kh(?:\/.*)?$/i.test(trimmed)) {
+        return 'https://' + trimmed;
+      }
+      return '';
+    }
+
+    function onQrDetected(rawText) {
+      const clean = String(rawText || '').trim();
+      if (!clean) return;
+
+      scheduleAutoHideYellowBadge();
+
+      if (clean === lastScannedRaw) return;
+      lastScannedRaw = clean;
+      setFocusBoxLocked(true);
+
+      const url = extractHttpUrl(clean);
+      const safeText = escapeHtml(clean);
+      const safeHref = escapeHtml(url || clean);
+
+      if (url) {
+        qrYellowBadge.innerHTML =
+          `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">🔗 ${safeText}</a>` +
+          `<button type="button" class="qr-yellow-close" onclick="hideYellowBadge(event)" aria-label="បិទ">×</button>`;
+      } else {
+        qrYellowBadge.innerHTML =
+          `<a href="#" onclick="event.preventDefault(); event.stopPropagation(); copyText('${safeText}')">📄 ${safeText}</a>` +
+          `<button type="button" class="qr-yellow-close" onclick="hideYellowBadge(event)" aria-label="បិទ">×</button>`;
+      }
+      qrYellowBadge.classList.remove('hidden');
+
+      qrDecodedResult.innerHTML = '<strong>លទ្ធផល QR:</strong> ' + safeText;
+      qrDecodedResult.classList.remove('hidden');
+    }
+
+    async function applyFastFocusConstraints(stream, force) {
+      if (!stream) return;
+      const now = Date.now();
+      if (!force && now - lastFocusApplyTime < 1200) return;
+      lastFocusApplyTime = now;
+
+      const [track] = stream.getVideoTracks();
+      if (!track || typeof track.getCapabilities !== 'function' || typeof track.applyConstraints !== 'function') {
+        return;
+      }
+      try {
+        const caps = track.getCapabilities();
+        const advanced = [];
+        if (Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+          advanced.push({ focusMode: 'continuous' });
+        }
+        if (Array.isArray(caps.exposureMode) && caps.exposureMode.includes('continuous')) {
+          advanced.push({ exposureMode: 'continuous' });
+        }
+        if (advanced.length > 0) {
+          await track.applyConstraints({ advanced });
+        }
+      } catch (_) {}
+    }
+
+    function ensureDecoders() {
+      if (!barcodeDetector && typeof window.BarcodeDetector === 'function') {
+        try {
+          barcodeDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
+        } catch (_) {
+          barcodeDetector = null;
+        }
+      }
+      if (!zxingReader && window.ZXing && typeof window.ZXing.BrowserQRCodeReader === 'function') {
+        try {
+          zxingReader = new window.ZXing.BrowserQRCodeReader();
+        } catch (_) {
+          zxingReader = null;
+        }
+      }
+      if (!scanCanvas) {
+        scanCanvas = document.createElement('canvas');
+        scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
+      }
+    }
+
+    async function decodeCurrentVideoFrame() {
+      if (!cameraVideo || cameraVideo.readyState < 2 || !scanCanvas || !scanCtx) return '';
+      const vw = cameraVideo.videoWidth;
+      const vh = cameraVideo.videoHeight;
+      if (!vw || !vh) return '';
+
+      const cropSize = Math.floor(Math.min(vw, vh) * 0.72);
+      const sx = Math.floor((vw - cropSize) / 2);
+      const sy = Math.floor((vh - cropSize) / 2);
+      const outSize = 360;
+
+      if (scanCanvas.width !== outSize || scanCanvas.height !== outSize) {
+        scanCanvas.width = outSize;
+        scanCanvas.height = outSize;
+      }
+      scanCtx.clearRect(0, 0, outSize, outSize);
+      scanCtx.drawImage(cameraVideo, sx, sy, cropSize, cropSize, 0, 0, outSize, outSize);
+
+      if (barcodeDetector) {
+        try {
+          const codes = await barcodeDetector.detect(scanCanvas);
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            return String(codes[0].rawValue).trim();
+          }
+        } catch (_) {}
+      }
+
+      if (zxingReader && typeof zxingReader.decodeFromImageUrl === 'function') {
+        try {
+          const dataUrl = scanCanvas.toDataURL('image/jpeg', 0.75);
+          const result = await zxingReader.decodeFromImageUrl(dataUrl);
+          if (result && typeof result.getText === 'function') {
+            return String(result.getText()).trim();
+          }
+        } catch (_) {}
+      }
+
+      return '';
+    }
+
+    function startFrameScanLoop() {
+      if (scanFrameTimer) {
+        clearInterval(scanFrameTimer);
+        scanFrameTimer = null;
+      }
+      if (decodeWatchdogTimer) {
+        clearTimeout(decodeWatchdogTimer);
+        decodeWatchdogTimer = null;
+      }
+
+      scanFrameTimer = setInterval(async () => {
+        if (!isScanningQr) return;
+        if (isDecodingFrame) return;
+
+        isDecodingFrame = true;
+        decodeWatchdogTimer = setTimeout(() => {
+          isDecodingFrame = false;
+        }, 900);
+
+        try {
+          const found = await decodeCurrentVideoFrame();
+          if (found) {
+            onQrDetected(found);
+          } else if (lastScannedRaw && !qrMissTimer) {
+            applyFastFocusConstraints(cameraStream, false);
+          }
+        } finally {
+          if (decodeWatchdogTimer) {
+            clearTimeout(decodeWatchdogTimer);
+            decodeWatchdogTimer = null;
+          }
+          isDecodingFrame = false;
+        }
+      }, QR_SCAN_INTERVAL_MS);
+    }
+
+    async function startDriverQrScanner() {
+      if (isSessionRejected || isScanningQr) return;
+      hideYellowBadge();
+      ensureDecoders();
+
+      scannerPanel.classList.remove('hidden');
+      openDriverQrBtn.classList.add('hidden');
+
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          }
+        });
+        cameraVideo.srcObject = cameraStream;
+
+        const triggerFocusWhenReady = () => {
+          applyFastFocusConstraints(cameraStream, true);
+          if (focusRetryTimer) clearTimeout(focusRetryTimer);
+          focusRetryTimer = setTimeout(() => {
+            if (isScanningQr && cameraStream) {
+              applyFastFocusConstraints(cameraStream, true);
+            }
+          }, 350);
+        };
+
+        cameraVideo.onloadedmetadata = triggerFocusWhenReady;
+        cameraVideo.onplaying = triggerFocusWhenReady;
+
+        await cameraVideo.play();
+        triggerFocusWhenReady();
+        isScanningQr = true;
+        startFrameScanLoop();
+      } catch (err) {
+        showToast('មិនអាចបើកកាមេរ៉ាបានទេ');
+        stopDriverQrScanner();
+      }
+    }
+
+    function stopDriverQrScanner() {
+      isScanningQr = false;
+      isDecodingFrame = false;
+      lastFocusApplyTime = 0;
+
+      if (focusRetryTimer) {
+        clearTimeout(focusRetryTimer);
+        focusRetryTimer = null;
+      }
+      if (scanFrameTimer) {
+        clearInterval(scanFrameTimer);
+        scanFrameTimer = null;
+      }
+      if (decodeWatchdogTimer) {
+        clearTimeout(decodeWatchdogTimer);
+        decodeWatchdogTimer = null;
+      }
+      hideYellowBadge();
+
+      if (cameraVideo) {
+        cameraVideo.onloadedmetadata = null;
+        cameraVideo.onplaying = null;
+      }
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((t) => t.stop());
+        cameraStream = null;
+      }
+      if (cameraVideo) {
+        cameraVideo.srcObject = null;
+      }
+      scannerPanel.classList.add('hidden');
+      openDriverQrBtn.classList.remove('hidden');
+    }
+
+    openDriverQrBtn.addEventListener('click', startDriverQrScanner);
+    stopDriverQrBtn.addEventListener('click', stopDriverQrScanner);
+    cameraStage.addEventListener('click', () => {
+      if (cameraStream) {
+        applyFastFocusConstraints(cameraStream, true);
+      }
+    });
+
+    function syncSessionOnResume() {
+      if (isSessionRejected) return;
+      const now = Date.now();
+      const saved = readTabSession();
+
+      if (saved && saved.sessionId && saved.expiresAtMs > now) {
+        currentSessionId = saved.sessionId;
+        sessionExpiresAtMs = saved.expiresAtMs;
+        if (searchSection.classList.contains('hidden')) {
+          openSearchUi(Math.ceil((sessionExpiresAtMs - now) / 1000), sessionExpiresAtMs);
+        } else {
+          renderClockFromExpiry();
+        }
+        startStatusPolling(currentSessionId);
+      } else if (currentSessionId && sessionExpiresAtMs > now) {
+        persistTabSession(currentSessionId, sessionExpiresAtMs);
+        renderClockFromExpiry();
+        startStatusPolling(currentSessionId);
+      } else if (saved && saved.expiresAtMs && saved.expiresAtMs <= now) {
+        resetToLockedPaymentScreen('⏰ ផុតកំណត់ ១០ នាទីហើយ។ សូមជ្រើសរើស និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។', false);
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        syncSessionOnResume();
+      }
+    });
+
+    window.addEventListener('pageshow', () => {
+      syncSessionOnResume();
+    });
+
+    window.addEventListener('focus', () => {
+      syncSessionOnResume();
+    });
+
+    (function restoreTabSessionOnLoad() {
+      const saved = readTabSession();
+      if (!saved || !saved.sessionId || !saved.expiresAtMs) return;
+      const now = Date.now();
+      if (saved.expiresAtMs <= now) {
+        clearTabSession();
+        return;
+      }
+      currentSessionId = saved.sessionId;
+      sessionExpiresAtMs = saved.expiresAtMs;
+      openSearchUi(Math.ceil((sessionExpiresAtMs - now) / 1000), sessionExpiresAtMs);
+      startStatusPolling(currentSessionId);
+    })();
+  </script>
+</body>
+</html>
