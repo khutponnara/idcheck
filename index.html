@@ -1152,10 +1152,10 @@
                 renderClockFromExpiry();
               }
             } else {
-              resetToLockedPaymentScreen('⏰ ផុតកំណត់ម៉ោងហើយ។ សូមជ្រើសរើស និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។', false);
+              resetToLockedPaymentScreen('⏰ ផុតកំណត់ម៉ោងហើយ។ សូមបង់ប្រាក់ និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។', false);
             }
           } else if (data.status === 'EXPIRED') {
-            resetToLockedPaymentScreen('⏰ ផុតកំណត់ម៉ោងហើយ។ សូមជ្រើសរើស និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។', false);
+            resetToLockedPaymentScreen('⏰ ផុតកំណត់ម៉ោងហើយ។ សូមបង់ប្រាក់ និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។', false);
           }
         } catch (_) {}
         finally {
@@ -1202,7 +1202,7 @@
             return;
           }
           if (data.expired || data.status === 'EXPIRED') {
-            resetToLockedPaymentScreen('⏰ ផុតកំណត់ម៉ោងហើយ។ សូមជ្រើសរើស និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។', false);
+            resetToLockedPaymentScreen('⏰ ផុតកំណត់ម៉ោងហើយ។ សូមបង់ប្រាក់ និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។', false);
             return;
           }
           searchResults.innerHTML = '<div class="result-card">' + escapeHtml(data.error || 'មិនអាចស្វែងរកបាន') + '</div>';
@@ -1583,7 +1583,7 @@
         renderClockFromExpiry();
         startStatusPolling(currentSessionId);
       } else if (saved && saved.expiresAtMs && saved.expiresAtMs <= now) {
-        resetToLockedPaymentScreen('⏰ ផុតកំណត់ ១០ នាទីហើយ។ សូមជ្រើសរើស និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។', false);
+        resetToLockedPaymentScreen('⏰ ផុតកំណត់ ១០ នាទីហើយ។ សូមបង់ប្រាក់ និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។', false);
       }
     }
 
