@@ -657,7 +657,7 @@
   </div>
 
   <script>
-    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzcBydM-1-8LUVhZ_va7ZfV2D8VyBuuXsDyXA1GEtyXkUZ1Gs-NVEvrKi_sVeCs_S95/exec';
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw5TB6sYQRpqH-XNMCXlDcL4wWHB_79xzBSp7dfDgZEtLTO3Q4psZW56wYmGBvY0BDR/exec';
     const REJECT_RETURN_SECONDS = 3;
     const TELEGRAM_TO_AUTO_DELAY_MS = 5000;
     const QR_MISS_HIDE_MS = 2200;
@@ -968,7 +968,7 @@
         if (timerBox) {
           timerBox.classList.add('rejected-alert');
           timerBox.textContent =
-            '❌ វិក្កយបត្រត្រូវបានបដិសេធ និងបិទសិទ្ធិ! កំពុងត្រឡប់ទៅផ្ទាំងដើមក្នុង ' +
+            '❌ វិក្កយបត្រត្រូវបានបដិសេធ និងបិទសិទ្ធិ! កំពុងត្រឡប់ទៅផ្ទាំងដើមក្នុងរយៈពេល ' +
             secLeft +
             ' វិនាទី...';
         }
@@ -979,7 +979,7 @@
         secLeft -= 1;
         if (secLeft <= 0) {
           resetToLockedPaymentScreen(
-            '❌ វិក្កយបត្រត្រូវបានបដិសេធ។ សូមជ្រើសរើស និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។',
+            '❌ វិក្កយបត្រត្រូវបានបដិសេធ។ សូមបង់ប្រាក់ និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។',
             true
           );
           return;
@@ -1066,7 +1066,7 @@
       }
       const left = Math.max(0, Math.floor((sessionExpiresAtMs - Date.now()) / 1000));
       if (left <= 0) {
-        resetToLockedPaymentScreen('⏰ ផុតកំណត់ ១០ នាទីហើយ។ សូមជ្រើសរើស និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។', false);
+        resetToLockedPaymentScreen('⏰ ផុតកំណត់ ១០ នាទីហើយ។ សូមបង់ប្រាក់ និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។', false);
         return;
       }
       const m = Math.floor(left / 60);
@@ -1081,7 +1081,7 @@
       if (!currentSessionId || isSessionRejected) return;
       const rem = Number(secondsLeft || 600);
       if (rem <= 0 && !explicitExpiresAtMs) {
-        resetToLockedPaymentScreen('⏰ ផុតកំណត់ម៉ោងហើយ។ សូមជ្រើសរើស និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។', false);
+        resetToLockedPaymentScreen('⏰ ផុតកំណត់ម៉ោងហើយ។ សូមបង់ប្រាក់ និងផ្ញើវិក្កយបត្រថ្មីម្តងទៀត។', false);
         return;
       }
 
