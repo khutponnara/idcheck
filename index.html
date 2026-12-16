@@ -127,6 +127,26 @@
       color: #fecaca;
       font-weight: 600;
     }
+    .receipt-status-toggle {
+      cursor: pointer;
+    }
+    .receipt-preview-wrap {
+      margin-top: 10px;
+      display: flex;
+      justify-content: center;
+    }
+    .receipt-preview-thumb {
+      max-width: 150px;
+      max-height: 150px;
+      width: auto;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+      border: 2px solid var(--link-color);
+      background: #0f172a;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+    }
     .hidden { display: none !important; }
 
     .ui-locked-section,
@@ -270,7 +290,7 @@
     .protected-photo-stage {
       position: relative;
       width: 100%;
-      min-height: 220px;
+      min-height: auto;
       max-height: 68vh;
       border-radius: 10px;
       overflow: hidden;
@@ -283,10 +303,11 @@
       -webkit-touch-callout: none;
     }
     .protected-photo-stage img {
+      width: 100%;
       max-width: 100%;
       max-height: 68vh;
-      width: auto;
       height: auto;
+      object-fit: contain;
       display: block;
       pointer-events: none;
       -webkit-user-drag: none;
@@ -617,7 +638,7 @@
           📋 ចូលពិនិត្យគល់បញ្ជីឈ្មោះបោះឆ្នោត
         </a>
         <button type="button" class="btn" id="openDriverQrBtn">
-          📸 ស្កេន QRឯកសារ​ (បើកកាមេរ៉ា)
+          📸 ស្កេន QRឯកសារ (បើកកាមេរ៉ា)
         </button>
       </div>
 
@@ -662,9 +683,12 @@
     const TELEGRAM_TO_AUTO_DELAY_MS = 5000;
     const QR_MISS_HIDE_MS = 2200;
     const QR_SCAN_INTERVAL_MS = 180;
+    const RECEIPT_PREVIEW_AUTO_HIDE_MS = 3000;
     const SESSION_STORAGE_KEY = 'idcheck_tab_session_v1';
 
     let selectedFile = null;
+    let receiptPreviewUrl = '';
+    let receiptPreviewTimer = null;
     let currentSessionId = '';
     let sessionExpiresAtMs = 0;
     let pollTimer = null;
@@ -856,6 +880,83 @@
       return new Promise((resolve) => setTimeout(resolve, ms));
     }
 
+    function clearReceiptPreviewTimer() {
+      if (receiptPreviewTimer) {
+        clearTimeout(receiptPreviewTimer);
+        receiptPreviewTimer = null;
+      }
+    }
+
+    function cleanupReceiptPreview() {
+      clearReceiptPreviewTimer();
+      if (receiptPreviewUrl) {
+        try {
+          URL.revokeObjectURL(receiptPreviewUrl);
+        } catch (_) {}
+        receiptPreviewUrl = '';
+      }
+    }
+
+    function scheduleReceiptPreviewAutoHide() {
+      clearReceiptPreviewTimer();
+      receiptPreviewTimer = setTimeout(() => {
+        const wrap = statusBox ? statusBox.querySelector('.receipt-preview-wrap') : null;
+        if (wrap) wrap.classList.add('hidden');
+      }, RECEIPT_PREVIEW_AUTO_HIDE_MS);
+    }
+
+    function renderReceiptSelectedStatus(file) {
+      cleanupReceiptPreview();
+      try {
+        receiptPreviewUrl = URL.createObjectURL(file);
+      } catch (_) {
+        receiptPreviewUrl = '';
+      }
+
+      statusBox.classList.remove('hidden', 'rejected-alert');
+      statusBox.innerHTML = '';
+
+      const textEl = document.createElement('div');
+      textEl.className = 'receipt-status-toggle';
+      textEl.textContent = 'ពិនិត្យវិក្កយបត្រ៖ ' + file.name + ' (ត្រៀមផ្ញើ)';
+      statusBox.appendChild(textEl);
+
+      let wrapEl = null;
+      let imgEl = null;
+
+      if (receiptPreviewUrl) {
+        wrapEl = document.createElement('div');
+        wrapEl.className = 'receipt-preview-wrap';
+
+        imgEl = document.createElement('img');
+        imgEl.className = 'receipt-preview-thumb';
+        imgEl.src = receiptPreviewUrl;
+        imgEl.alt = 'Preview វិក្កយបត្រ';
+        imgEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          clearReceiptPreviewTimer();
+          wrapEl.classList.add('hidden');
+        });
+
+        wrapEl.appendChild(imgEl);
+        statusBox.appendChild(wrapEl);
+        scheduleReceiptPreviewAutoHide();
+      }
+
+      textEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!wrapEl) return;
+        const willShow = wrapEl.classList.contains('hidden');
+        if (willShow) {
+          wrapEl.classList.remove('hidden');
+          scheduleReceiptPreviewAutoHide();
+        } else {
+          clearReceiptPreviewTimer();
+          wrapEl.classList.add('hidden');
+        }
+      });
+    }
+
     chooseFileBtn.addEventListener('click', () => {
       if (isSessionRejected) return;
       receiptInput.click();
@@ -867,7 +968,7 @@
       if (!file) return;
       selectedFile = file;
       submitReceiptBtn.disabled = false;
-      showStatus('បានជ្រើសរើស៖ ' + file.name + ' (ត្រៀមផ្ញើ)', false);
+      renderReceiptSelectedStatus(file);
     });
 
     function showToast(msg) {
@@ -880,6 +981,7 @@
     }
 
     function showStatus(msg, isRejected) {
+      cleanupReceiptPreview();
       statusBox.classList.remove('hidden');
       if (isRejected) {
         statusBox.classList.add('rejected-alert');
@@ -890,6 +992,7 @@
     }
 
     function clearTimers() {
+      clearReceiptPreviewTimer();
       if (pollTimer) {
         clearInterval(pollTimer);
         pollTimer = null;
@@ -932,6 +1035,7 @@
 
     function resetToLockedPaymentScreen(msg, isRejected) {
       clearTimers();
+      cleanupReceiptPreview();
       stopDriverQrScanner();
       closeProtectedPhotoModal();
       clearTabSession();
@@ -957,6 +1061,7 @@
       clearTabSession();
 
       clearTimers();
+      cleanupReceiptPreview();
       stopDriverQrScanner();
       closeProtectedPhotoModal();
       setSearchSectionLocked(true);
@@ -1238,10 +1343,10 @@
 
           let photosHtml = '';
           if (hasValue(item.idCardPhoto)) {
-            photosHtml += `<div class="photo-link-wrapper"><button type="button" onclick="openProtectedPhotoModal('${escapeHtml(item.idCardPhoto)}', 'រូបអត្តសញ្ញាណប័ណ្ណ')" class="photo-link">🪪​ បើកមើលរូបអត្តសញ្ញាណប័ណ្ណ</button></div>`;
+            photosHtml += `<div class="photo-link-wrapper"><button type="button" onclick="openProtectedPhotoModal('${escapeHtml(item.idCardPhoto)}', 'រូបអត្តសញ្ញាណប័ណ្ណ')" class="photo-link">🪪 បើកមើលរូបអត្តសញ្ញាណប័ណ្ណ</button></div>`;
           }
           if (hasValue(item.drivingPhoto)) {
-            photosHtml += `<div class="photo-link-wrapper"><button type="button" onclick="openProtectedPhotoModal('${escapeHtml(item.drivingPhoto)}', 'រូបបណ្ណបើកបរ')" class="photo-link driver-photo">🚗​ បើកមើលរូបបណ្ណបើកបរ</button></div>`;
+            photosHtml += `<div class="photo-link-wrapper"><button type="button" onclick="openProtectedPhotoModal('${escapeHtml(item.drivingPhoto)}', 'រូបបណ្ណបើកបរ')" class="photo-link driver-photo">🚗 បើកមើលរូបបណ្ណបើកបរ</button></div>`;
           }
           if (hasValue(item.ownerPhoto)) {
             photosHtml += `<div class="photo-link-wrapper"><button type="button" onclick="openProtectedPhotoModal('${escapeHtml(item.ownerPhoto)}', 'រូបម្ចាស់អត្តសញ្ញាណ')" class="photo-link">👤 បើកមើលរូបម្ចាស់អត្តសញ្ញាណ</button></div>`;
