@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -243,7 +244,6 @@
       color: #0f172a;
     }
 
-    /* ផ្ទាំងបង្ហាញរូបភាព Modal ការទប់ស្កាត់ Save Image និង Watermark ព្រាលៗ */
     .photo-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -589,7 +589,6 @@
     <span style="color:var(--success)">✓</span> <span id="toastMsg">បានចម្លងលេខ</span>
   </div>
 
-  <!-- ផ្ទាំងរូបថត Modal (បិទការ Save Image / Download លើ iPhone និង Android + Watermark ព្រាលៗ IDCheck) -->
   <div id="photoModal" class="photo-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="photoModalTitle">
     <div class="photo-modal-card">
       <div class="photo-modal-header">
@@ -687,6 +686,8 @@
     const SESSION_STORAGE_KEY = 'idcheck_tab_session_v1';
 
     let selectedFile = null;
+    let isReceiptOcrChecking = false;
+    let receiptOcrToken = 0;
     let receiptPreviewUrl = '';
     let receiptPreviewTimer = null;
     let currentSessionId = '';
@@ -905,7 +906,7 @@
       }, RECEIPT_PREVIEW_AUTO_HIDE_MS);
     }
 
-    function renderReceiptSelectedStatus(file) {
+    function renderReceiptSelectedStatus(file, statusLabel) {
       cleanupReceiptPreview();
       try {
         receiptPreviewUrl = URL.createObjectURL(file);
@@ -918,7 +919,7 @@
 
       const textEl = document.createElement('div');
       textEl.className = 'receipt-status-toggle';
-      textEl.textContent = 'សូមពិនិត្យវិក្កយបត្រ៖ ' + file.name + ' (ត្រៀមផ្ញើ)';
+      textEl.textContent = statusLabel || ('សូមពិនិត្យវិក្កយបត្រ៖ ' + file.name + ' (ត្រៀមផ្ញើ)');
       statusBox.appendChild(textEl);
 
       let wrapEl = null;
@@ -957,6 +958,150 @@
       });
     }
 
+    function normalizeKhmerDigits(str) {
+      const khMap = { '០': '0', '១': '1', '២': '2', '៣': '3', '៤': '4', '៥': '5', '៦': '6', '៧': '7', '៨': '8', '៩': '9' };
+      return String(str || '').replace(/[០-៩]/g, (ch) => khMap[ch] || ch);
+    }
+
+    // ផ្ទៀងផ្ទាត់តែ ២ ចំណុច ដោយរៀបចំទាញ និងកាត់បន្ថយចំណុចភាន់ច្រឡំ៖
+    // ១) ឈ្មោះ (អាចត្រឡប់លំដាប់បាន និងទ្រាំទ្រ OCR អានខុសបន្តិច)
+    // ២) ទឹកប្រាក់ 2 ដុល្លារ (គ្រប់ទម្រង់ និងភ្ជាប់បរិបទដុល្លារ ដើម្បីកាត់បន្ថយការច្រឡំលេខផ្សេង)
+    function validateReceiptTwoCriteria(rawText) {
+      const orig = String(rawText || '');
+      const upper = orig.toUpperCase().replace(/\s+/g, ' ').trim();
+      const norm = normalizeKhmerDigits(orig).toUpperCase().replace(/\s+/g, ' ').trim();
+      const compactAlpha = norm.replace(/[^A-Z]/g, '');
+
+      // ១. ឈ្មោះ KHUT PONNARA (អាចត្រឡប់លំដាប់បាន ឧទាហរណ៍ PONNARA KHUT ឬ KHUT PONNARA)
+      const hasKhut =
+        /\bKH[UV]?T\b/.test(upper) ||
+        /\bKHT\b/.test(upper) ||
+        /KHUT|KHVT/.test(compactAlpha);
+
+      const hasPonnara =
+        /\bPONNAR[A-Z]{0,3}\b/.test(upper) ||
+        /\bPONN[A-Z]{2,4}\b/.test(upper) ||
+        /PONNAR/.test(compactAlpha);
+
+      const hasName = hasKhut && hasPonnara;
+
+      // ២. ទឹកប្រាក់ 2 ដុល្លារ (2, 2.0, 2.00, $2, $2.00, 2$, 2.00$, 2 USD, USD 2, 2USB, ២ ដុល្លារ, ពីរ ដុល្លារ ។ល។)
+      const numberTwoPattern = '(?:^|[^\\d.])2(?:\\.0{1,2})?(?=$|[^\\d.])';
+      const wordTwoPattern = '(?:ពីរ|២)';
+      const anyTwoPattern = '(?:' + numberTwoPattern + '|\\bពីរ\\b)';
+
+      const dollarCurrencyPattern = '(?:\\$|ដុល្លារ|\\bUSD\\b|\\bUSB\\b|\\bUS0\\b|ពីរ\\s*ដុល្លារ|២\\s*ដុល្លារ)';
+
+      const hasAmountWithCurrency =
+        new RegExp(anyTwoPattern + '[\\s:=-]*' + dollarCurrencyPattern, 'i').test(norm) ||
+        new RegExp(dollarCurrencyPattern + '[\\s:=-]*' + anyTwoPattern, 'i').test(norm) ||
+        /ពីរ\s*ដុល្លារ/.test(orig);
+
+      const hasExactTwoPointZero = /(?:^|[^\d])2\.0{1,2}(?=$|[^\d])/.test(norm);
+      const hasDollarOrUsdWord = /\$|ដុល្លារ|\bUSD\b|\bUSB\b|\bUS0\b/i.test(norm);
+      const hasStandaloneTwoNumber = /(?:^|[^\d.,])2(?:\.0{1,2})?(?=$|[^\d.,])/.test(norm);
+
+      const hasAmount =
+        hasAmountWithCurrency ||
+        (hasExactTwoPointZero && (hasDollarOrUsdWord || hasStandaloneTwoNumber)) ||
+        (hasDollarOrUsdWord && hasStandaloneTwoNumber);
+
+      return {
+        valid: hasName && hasAmount,
+        hasName,
+        hasAmount
+      };
+    }
+
+    async function prepareImageForOcr(file) {
+      return new Promise((resolve) => {
+        let url = '';
+        try {
+          url = URL.createObjectURL(file);
+        } catch (_) {
+          resolve(file);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxDim = 1280;
+            let w = img.naturalWidth || img.width || 0;
+            let h = img.naturalHeight || img.height || 0;
+            if (!w || !h) {
+              URL.revokeObjectURL(url);
+              resolve(file);
+              return;
+            }
+            if (Math.max(w, h) > maxDim) {
+              const scale = maxDim / Math.max(w, h);
+              w = Math.round(w * scale);
+              h = Math.round(h * scale);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+              ctx.drawImage(img, 0, 0, w, h);
+              URL.revokeObjectURL(url);
+              resolve(canvas.toDataURL('image/jpeg', 0.85));
+              return;
+            }
+          } catch (_) {}
+          try { URL.revokeObjectURL(url); } catch (_) {}
+          resolve(file);
+        };
+        img.onerror = () => {
+          try { URL.revokeObjectURL(url); } catch (_) {}
+          resolve(file);
+        };
+        img.src = url;
+      });
+    }
+
+    async function runReceiptOcrCheck(file) {
+      const myToken = ++receiptOcrToken;
+      isReceiptOcrChecking = true;
+      submitReceiptBtn.disabled = true;
+      renderReceiptSelectedStatus(file, 'កំពុងពិនិត្យវិក្កយបត្រ... (' + file.name + ')');
+
+      if (!window.Tesseract || typeof window.Tesseract.recognize !== 'function') {
+        if (myToken === receiptOcrToken && !isSessionRejected) {
+          isReceiptOcrChecking = false;
+          selectedFile = null;
+          submitReceiptBtn.disabled = true;
+          showStatus('វិក្កយបត្ររបស់អ្នកគឺមិនត្រឹមត្រូវទេ សូមផ្ទៀងផ្ទាត់ពិនិត្យឡើងវិញ។', true);
+        }
+        return;
+      }
+
+      try {
+        const ocrSource = await prepareImageForOcr(file);
+        const result = await window.Tesseract.recognize(ocrSource, 'eng+khm');
+        if (myToken !== receiptOcrToken || isSessionRejected) return;
+
+        const text = result && result.data ? String(result.data.text || '').trim() : '';
+        const check = text ? validateReceiptTwoCriteria(text) : { valid: false };
+        isReceiptOcrChecking = false;
+
+        if (check.valid) {
+          submitReceiptBtn.disabled = false;
+          renderReceiptSelectedStatus(file, '✅ វិក្កយបត្រត្រឹមត្រូវ៖ ' + file.name + ' (ត្រៀមផ្ញើ)');
+        } else {
+          selectedFile = null;
+          submitReceiptBtn.disabled = true;
+          showStatus('វិក្កយបត្ររបស់អ្នកគឺមិនត្រឹមត្រូវទេ សូមផ្ទៀងផ្ទាត់ពិនិត្យឡើងវិញ។', true);
+        }
+      } catch (_) {
+        if (myToken !== receiptOcrToken || isSessionRejected) return;
+        isReceiptOcrChecking = false;
+        selectedFile = null;
+        submitReceiptBtn.disabled = true;
+        showStatus('វិក្កយបត្ររបស់អ្នកគឺមិនត្រឹមត្រូវទេ សូមផ្ទៀងផ្ទាត់ពិនិត្យឡើងវិញ។', true);
+      }
+    }
+
     chooseFileBtn.addEventListener('click', () => {
       if (isSessionRejected) return;
       receiptInput.click();
@@ -967,8 +1112,7 @@
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       selectedFile = file;
-      submitReceiptBtn.disabled = false;
-      renderReceiptSelectedStatus(file);
+      runReceiptOcrCheck(file);
     });
 
     function showToast(msg) {
@@ -1034,6 +1178,8 @@
     }
 
     function resetToLockedPaymentScreen(msg, isRejected) {
+      receiptOcrToken += 1;
+      isReceiptOcrChecking = false;
       clearTimers();
       cleanupReceiptPreview();
       stopDriverQrScanner();
@@ -1107,7 +1253,7 @@
     }
 
     submitReceiptBtn.addEventListener('click', async () => {
-      if (!selectedFile || isSessionRejected) {
+      if (isReceiptOcrChecking || !selectedFile || isSessionRejected) {
         submitReceiptBtn.disabled = true;
         return;
       }
